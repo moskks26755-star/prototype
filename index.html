@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+    <title>Ruamthang</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@300;400;500;600;700&amp;display=swap"
+        rel="stylesheet" />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap"
+        rel="stylesheet" />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap"
+        rel="stylesheet" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#135bec",
+                        "background-light": "#f6f6f8",
+                        "background-dark": "#101622",
+                        "urgent": "#ef4444",
+                        "processing": "#f59e0b",
+                        "fixed": "#10b981",
+                    },
+                    fontFamily: {
+                        "display": ["Public Sans", "sans-serif"]
+                    },
+                    borderRadius: {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                },
+            },
+        }
+    </script>
+    <style>
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .dark .glass-panel {
+            background: rgba(16, 22, 34, 0.75);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .map-container {
+            height: calc(100vh - 64px);
+        }
+
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        #map {
+      height: 100vh;
+      width: 100%;
+    }
+    </style>
+</head>
+
+<body
+    class="bg-background-light dark:bg-background-dark font-display text-slate-900 dark:text-slate-100 antialiased overflow-hidden">
+    <!-- Top Navigation Bar -->
+    <header
+        class="h-16 border-b border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-background-dark/80 backdrop-blur-md px-6 flex items-center justify-between sticky top-0 z-50">
+        <div class="flex items-center gap-8">
+            <div class="flex items-center gap-3">
+                <div class="size-9 bg-primary rounded-lg flex items-center justify-center text-white">
+                    <span class="material-symbols-outlined">construction</span>
+                </div>
+                <h1 class="text-xl font-bold tracking-tight">Ruamthang <span class="text-primary">Reports</span></h1>
+            </div>
+            <nav class="hidden md:flex items-center gap-1">
+                <a class="px-4 py-2 text-sm font-semibold text-primary bg-primary/10 rounded-lg" href="#">Dashboard</a>
+                <!-- <a class="px-4 py-2 text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-primary transition-colors"
+                    href="#">Analytics</a>
+                <a class="px-4 py-2 text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-primary transition-colors"
+                    href="#">Reports</a> -->
+            </nav>
+        </div>
+        <div class="flex items-center gap-4">
+            <div class="relative w-64 hidden lg:block">
+                <span
+                    class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm">search</span>
+                <input
+                    class="w-full bg-slate-100 dark:bg-slate-800 border-none rounded-lg py-2 pl-10 pr-4 text-sm focus:ring-2 focus:ring-primary/50 placeholder:text-slate-400"
+                    placeholder="Search locations..." type="text" />
+            </div>
+            <!-- <button
+                class="relative p-2 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-all">
+                <span class="material-symbols-outlined">notifications</span>
+                <span
+                    class="absolute top-2 right-2 size-2 bg-urgent rounded-full border-2 border-white dark:border-background-dark"></span>
+            </button>
+            <div class="h-8 w-px bg-slate-200 dark:bg-slate-800 mx-1"></div>
+            <div class="flex items-center gap-3 pl-2">
+                <div class="text-right hidden sm:block">
+                    <p class="text-xs font-bold leading-tight">Admin</p>
+                    <p class="text-[10px] text-slate-500 uppercase tracking-wider">อบต.เนินหอม</p>
+                </div>
+                <div class="size-9 rounded-full bg-cover bg-center border-2 border-slate-100 dark:border-slate-800"
+                    data-alt="User profile avatar"
+                    style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuDsHejOBo7c-3nq3gBbMw8kHKX9v-B9OQIqdkOJR20aRrdaKCMcVvQ9jnpXaTZPyJQhdMDo7dQ2_yeS1TXF2XSkvpi1BCujwOoxqAgKlys_NR3iPh8rkJHTJUp5FjMQtF86jGhMcUIYIH2f3qxGNJCxZyO7aqYNJf4Ls5u-F_1yTfpKYams4ow5tawZjDIDT26eKEtbjqVJZwDxJRBXqUG_cfd-WYsjpAXTneBARSMN2IR_hUNZtePNMgDST6mM5Y57wRXRGdQlK9A');">
+                </div>
+            </div> -->
+        </div>
+    </header>
+    <main class="relative flex flex-1 overflow-hidden map-container">
+        <!-- Sidebar Stats Overlay -->
+        <div class="absolute left-6 top-6 z-20 w-72 flex flex-col gap-4 pointer-events-none">
+            <!-- Stats Panel -->
+            <!-- <div class="glass-panel p-5 rounded-xl shadow-xl pointer-events-auto">
+                <h3 class="text-xs font-bold uppercase tracking-widest text-slate-500 mb-4 flex items-center gap-2">
+                    <span class="material-symbols-outlined text-sm">query_stats</span> Active Statistics
+                </h3>
+                <div class="space-y-4">
+                    <div class="flex flex-col gap-1">
+                        <div class="flex justify-between items-center text-sm font-medium">
+                            <span>Urgent Repairs</span>
+                            <span class="text-urgent font-bold">24</span>
+                        </div>
+                        <div class="w-full bg-slate-200 dark:bg-slate-700 h-1.5 rounded-full overflow-hidden">
+                            <div class="bg-urgent h-full" style="width: 25%"></div>
+                        </div>
+                    </div>
+                    <div class="flex flex-col gap-1">
+                        <div class="flex justify-between items-center text-sm font-medium">
+                            <span>Processing</span>
+                            <span class="text-processing font-bold">85</span>
+                        </div>
+                        <div class="w-full bg-slate-200 dark:bg-slate-700 h-1.5 rounded-full overflow-hidden">
+                            <div class="bg-processing h-full" style="width: 60%"></div>
+                        </div>
+                    </div>
+                    <div class="flex flex-col gap-1">
+                        <div class="flex justify-between items-center text-sm font-medium">
+                            <span>Fixed (Today)</span>
+                            <span class="text-fixed font-bold">142</span>
+                        </div>
+                        <div class="w-full bg-slate-200 dark:bg-slate-700 h-1.5 rounded-full overflow-hidden">
+                            <div class="bg-fixed h-full" style="width: 85%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div> -->
+            <!-- Floating Selected Marker Detail -->
+            <!-- <div
+                class="glass-panel rounded-xl shadow-2xl pointer-events-auto border-l-4 border-l-processing animate-in fade-in slide-in-from-left duration-500 overflow-hidden">
+                <div class="h-32 bg-cover bg-center" data-alt="Satellite view of road damage report"
+                    style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuATuDNuXQKB0XMuC8ReEFh6z4n5tfAQiZhJ3VsW8OxYHKr7wuVD8pwcyVnnN6NZH8Dxs4GBufC8GPaZeenOjQtaCWOT3DNZIgbnhDOQfiVPeA5eXCZTkdpg8VvlpeAlofLtzN5BXovEN2UCzI-vrkz49XPxU9iNCpQuy4rrQPte1r2nnwZEsCzD0v3wRloqTn0XL9ZzRe0i9H_W9XW8mYDRAH-W-YSGs1JxqT1FxHFGT66mKfWYP4iChB68k5FRNwcLjgDLVUnzW-w');">
+                    <div class="bg-gradient-to-t from-black/60 to-transparent h-full flex items-end p-4">
+                        <span
+                            class="bg-processing text-white text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-tighter">Fixing
+                            Now</span>
+                    </div>
+                </div>
+                <div class="p-4">
+                    <p class="text-slate-500 dark:text-slate-400 text-xs font-medium mb-1 flex items-center gap-1">
+                        <span class="material-symbols-outlined text-[14px]">location_on</span> Main St &amp; 5th Ave
+                    </p>
+                    <h2 class="text-lg font-bold leading-tight mb-2">Pothole Cluster</h2>
+                    <div class="grid grid-cols-2 gap-2 mb-4">
+                        <div
+                            class="bg-slate-50 dark:bg-slate-800/50 p-2 rounded-lg border border-slate-100 dark:border-slate-800">
+                            <p class="text-[10px] text-slate-500 uppercase">Latitude</p>
+                            <p class="text-xs font-mono font-semibold">40.7128° N</p>
+                        </div>
+                        <div
+                            class="bg-slate-50 dark:bg-slate-800/50 p-2 rounded-lg border border-slate-100 dark:border-slate-800">
+                            <p class="text-[10px] text-slate-500 uppercase">Longitude</p>
+                            <p class="text-xs font-mono font-semibold">74.0060° W</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between gap-3">
+                        <div class="flex -space-x-2">
+                            <div class="size-6 rounded-full border border-white dark:border-slate-800 bg-cover bg-center"
+                                data-alt="Worker avatar"
+                                style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuCqFmbTWH8dNDvRjGbIxW2r-8DgZb4AUAgzrw1-s6_qAaHUyBNbzVbXhqojHgWt-eAEeK75Lm9vMJnShPLWGKEGZGIw4QhmQRzytdJ_iGdk6uGxQFfMTfxlbPAQ0U0J5xSz6AOdmlOuKksybIWrSKxdUlAhNK47Yh1KdLLKxEvkrXJvrbPbbI6laEFZt-ZIU7zry9aUafWkR5cCXqyt45vxk9_PcLReVzx0BbUGUZEDlPXq_cmopO4q6x3gPoa80Z1sTVIPBi2kO9s');">
+                            </div>
+                            <div class="size-6 rounded-full border border-white dark:border-slate-800 bg-cover bg-center"
+                                data-alt="Worker avatar"
+                                style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuDJThELiImRCpKtcz7jx0I69sftCIFZbZxxYlHKuSgmsS-qQwzb7-k_XoZsmYtt3nZiBobW_tdWh5h37Bm2H2z6IPN_jZjAAGznXgJBjt7hQ733JTYQ1N58NrfkbbcTG24spoNDxjpVeIHa5XtOVZEyoRBW9xqvKLNku3aJGmHbve1W86pZD2RQqJo9EbE_4bXOTmQYvAeXNzacCqV5YtjSFYGKdwhwonzunpj9CYa1QiTU6RzMrssNYfbiJIblqFt-wI8C8B3PbXM');">
+                            </div>
+                        </div>
+                        <button
+                            class="flex-1 bg-primary text-white text-xs font-bold py-2 rounded-lg hover:bg-primary/90 transition-colors shadow-lg shadow-primary/20">
+                            Dispatch Detail
+                        </button>
+                    </div>
+                </div>
+            </div> -->
+        </div>
+        <!-- Central Map Area -->
+        <div class="w-full h-full relative bg-slate-200 dark:bg-slate-900 overflow-hidden">
+            <!-- Simulated Map Image  แผนที่ใหญ่--> 
+            <!-- <div class="absolute inset-0 bg-cover bg-center grayscale opacity-80"
+                data-alt="Clean minimal city map with repair markers" data-location="New York City"
+                style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuBJ1btN4RwJu3U2KRNstrJIQc0A59j3dw0gNllKRzWF6IHtcjLy8MwEy_h3W-2qVRYnrxTJmFpd7-z8HRTiMEUhC4eycrzVauN91gA-AgdgE9R1SqT6OGU5RpLdE0Clkjc9_re74ylDPgC1eSIne8BySRCZVdAY1iyDok4_ZzsBukOVhZbaWQ3ktl3OTLA-FQSMZrEGb0NAsoG-v9cdXFAfWaCT2oigzs7CVTzHM09OcJx9TiPOEDHe-u4nnXFa34u-FRnWzOXdBX4');">
+            </div> -->
+
+            <div id="map" class="absolute inset-0 bg-cover bg-center opacity-80">
+
+
+            </div>
+            <!-- Map Markers (Simulated) -->
+            <!-- <div class="absolute top-[30%] left-[45%] z-10">
+                <div class="relative flex flex-col items-center">
+                    <div
+                        class="size-8 rounded-full bg-urgent border-4 border-white dark:border-slate-900 shadow-lg flex items-center justify-center animate-pulse">
+                        <span class="material-symbols-outlined text-white text-[16px]">priority_high</span>
+                    </div>
+                    <div class="w-1 h-3 bg-white dark:bg-slate-900 -mt-0.5"></div>
+                </div>
+            </div>
+            <div class="absolute top-[55%] left-[58%] z-10">
+                <div class="relative flex flex-col items-center scale-110">
+                    <div
+                        class="size-10 rounded-full bg-processing border-4 border-white dark:border-slate-900 shadow-2xl flex items-center justify-center ring-4 ring-processing/20">
+                        <span class="material-symbols-outlined text-white text-[20px]">engineering</span>
+                    </div>
+                    <div class="w-1.5 h-4 bg-white dark:bg-slate-900 -mt-1"></div>
+                </div>
+            </div>
+            <div class="absolute top-[40%] left-[25%] z-10">
+                <div class="relative flex flex-col items-center opacity-60">
+                    <div
+                        class="size-8 rounded-full bg-fixed border-4 border-white dark:border-slate-900 shadow-lg flex items-center justify-center">
+                        <span class="material-symbols-outlined text-white text-[16px]">check</span>
+                    </div>
+                    <div class="w-1 h-3 bg-white dark:bg-slate-900 -mt-0.5"></div>
+                </div>
+            </div> -->
+            <!-- Map Controls -->
+            <!-- <div class="absolute right-6 top-6 flex flex-col gap-2 z-20">
+                <div class="glass-panel p-1 rounded-xl shadow-lg flex flex-col overflow-hidden pointer-events-auto">
+                    <button
+                        class="p-2 hover:bg-primary/10 hover:text-primary transition-colors border-b border-slate-200 dark:border-slate-800">
+                        <span class="material-symbols-outlined">add</span>
+                    </button>
+                    <button class="p-2 hover:bg-primary/10 hover:text-primary transition-colors">
+                        <span class="material-symbols-outlined">remove</span>
+                    </button>
+                </div>
+                <button
+                    class="glass-panel p-3 rounded-xl shadow-lg hover:text-primary transition-all pointer-events-auto">
+                    <span class="material-symbols-outlined">my_location</span>
+                </button>
+                <button
+                    class="glass-panel p-3 rounded-xl shadow-lg hover:text-primary transition-all pointer-events-auto">
+                    <span class="material-symbols-outlined">layers</span>
+                </button>
+            </div> -->
+            <!-- Map Legend -->
+            <!-- <div class="absolute right-6 bottom-6 z-20 pointer-events-auto">
+                <div class="glass-panel p-4 rounded-xl shadow-xl border border-white/40">
+                    <h4 class="text-[10px] font-black uppercase tracking-widest text-slate-500 mb-3">Map Legend</h4>
+                    <div class="flex flex-col gap-2.5">
+                        <div class="flex items-center gap-3">
+                            <span class="size-3 rounded-full bg-urgent shadow-sm shadow-urgent/40"></span>
+                            <span class="text-xs font-semibold">Urgent Repairs</span>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <span class="size-3 rounded-full bg-processing shadow-sm shadow-processing/40"></span>
+                            <span class="text-xs font-semibold">In Progress</span>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <span class="size-3 rounded-full bg-fixed shadow-sm shadow-fixed/40"></span>
+                            <span class="text-xs font-semibold">Completed</span>
+                        </div>
+                    </div>
+                </div>
+            </div> -->
+        </div>
+    </main>
+    <!-- Theme Toggle Floating (Optional Utility) -->
+    <!-- <div class="fixed bottom-6 left-6 z-50">
+        <button
+            class="size-10 rounded-full bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-xl flex items-center justify-center hover:scale-110 transition-transform"
+            onclick="document.documentElement.classList.toggle('dark')">
+            <span class="material-symbols-outlined text-lg dark:hidden">dark_mode</span>
+            <span class="material-symbols-outlined text-lg hidden dark:block">light_mode</span>
+        </button>
+    </div> -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    const map = L.map('map').setView([14.2737, 101.3829], 13);
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '© OpenStreetMap contributors'
+    }).addTo(map);
+
+    const points = [
+        {
+            lat: 14.163682,
+            lng: 101.365552,
+            title: "หน้ามหาลัย",
+            status: "In Progress",
+            latStr:"14.163682",
+            lngStr:"101.365552"
+        },
+        {
+            lat: 14.273730,
+            lng: 101.382932,
+            title: "ถนนใน ต.เนินหอม",
+            status: "In Progress",
+            latStr:"14.273730",
+            lngStr:"101.382932"
+        }
+    ];
+
+    points.forEach(p => {
+        const marker = L.marker([p.lat, p.lng]).addTo(map);
+
+        marker.bindPopup(`
+      <b>${p.title}</b><br>
+      สถานะ: ${p.status}<br>
+      พิดกัด: ${p.latStr}
+      ,${p.lngStr}
+    `);
+
+        marker.on("click", () => {
+            document.getElementById("infoPanel").classList.remove("hidden");
+            // ตรงนี้ต่อ API / เปลี่ยนข้อมูล panel ได้
+        });
+    });
+</script>
+
+
+
+
+    
+    
+
+</body>
+
+</html>
